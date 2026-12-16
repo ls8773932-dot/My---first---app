@@ -1,0 +1,150 @@
+package com.jarvis.puppy
+
+import android.Manifest
+import android.app.Activity
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.speech.tts.TextToSpeech
+import android.view.View
+import android.view.WindowManager
+import android.view.animation.AccelerateDecelerateInterpolator
+import android.widget.ImageView
+import java.util.Locale
+
+class MainActivity : Activity(), TextToSpeech.OnInitListener {
+    private lateinit var puppy: ImageView
+    private var speech: SpeechRecognizer? = null
+    private var tts: TextToSpeech? = null
+    private val handler = Handler(Looper.getMainLooper())
+    private var permissionAsked = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        puppy = ImageView(this).apply {
+            setImageResource(R.drawable.puppy)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            adjustViewBounds = true
+            contentDescription = "JARVIS puppy"
+            setPadding(28, 28, 28, 28)
+        }
+        val root = android.widget.FrameLayout(this).apply {
+            setBackgroundColor(Color.rgb(247, 247, 249))
+            addView(puppy, android.widget.FrameLayout.LayoutParams((resources.displayMetrics.widthPixels * 0.72f).toInt(), (resources.displayMetrics.heightPixels * 0.56f).toInt(), android.view.Gravity.CENTER))
+        }
+        setContentView(root)
+        animatePuppy()
+        tts = TextToSpeech(this, this)
+        requestMic()
+    }
+
+    private fun animatePuppy() {
+        puppy.animate().scaleX(1.035f).scaleY(1.035f).translationY(-7f).rotation(-0.8f).setDuration(1700).setInterpolator(AccelerateDecelerateInterpolator()).withEndAction {
+            puppy.animate().scaleX(1f).scaleY(1f).translationY(5f).rotation(0.8f).setDuration(1700).setInterpolator(AccelerateDecelerateInterpolator()).withEndAction { animatePuppy() }.start()
+        }.start()
+    }
+
+    override fun onInit(status: Int) {
+        if (status == TextToSpeech.SUCCESS) {
+            val result = tts?.setLanguage(Locale("hi", "IN"))
+            tts?.setSpeechRate(0.96f)
+            if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) tts?.setLanguage(Locale.getDefault())
+        }
+    }
+
+    private fun requestMic() {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) startListening()
+        else if (!permissionAsked) { permissionAsked = true; requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 41) }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 41 && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) startListening()
+    }
+
+    private fun startListening() {
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) { speak("आवाज़ पहचानने की सेवा उपलब्ध नहीं है"); return }
+        if (speech == null) speech = SpeechRecognizer.createSpeechRecognizer(this)
+        speech?.setRecognitionListener(object : RecognitionListener {
+            override fun onReadyForSpeech(params: Bundle?) {}
+            override fun onBeginningOfSpeech() {}
+            override fun onRmsChanged(rmsdB: Float) {}
+            override fun onBufferReceived(buffer: ByteArray?) {}
+            override fun onEndOfSpeech() {}
+            override fun onError(error: Int) { restartListening() }
+            override fun onResults(results: Bundle?) {
+                val words = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+                if (words.isNotBlank()) handleCommand(words.lowercase(Locale("hi", "IN")))
+                restartListening()
+            }
+            override fun onPartialResults(partialResults: Bundle?) {}
+            override fun onEvent(eventType: Int, params: Bundle?) {}
+        })
+        listenOnce()
+    }
+
+    private fun listenOnce() {
+        if (isFinishing || checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "hi-IN")
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+        }
+        try { speech?.startListening(intent) } catch (_: Exception) { restartListening() }
+    }
+
+    private fun restartListening() { handler.postDelayed({ if (!isFinishing) listenOnce() }, 700) }
+
+    private fun handleCommand(command: String) {
+        when {
+            listOf("कैमरा", "camera", "फोटो", "तस्वीर").any { command.contains(it) } -> { speak("कैमरा खोल रहा हूँ"); launchIntent(Intent("android.media.action.IMAGE_CAPTURE")) }
+            listOf("वीडियो", "video", "रिकॉर्ड").any { command.contains(it) } -> { speak("वीडियो कैमरा खोल रहा हूँ"); launchIntent(Intent("android.media.action.VIDEO_CAPTURE")) }
+            command.contains("इंस्टाग्राम") || command.contains("instagram") -> openApp("com.instagram.android")
+            command.contains("यूट्यूब") || command.contains("youtube") -> openApp("com.google.android.youtube")
+            command.contains("फेसबुक") || command.contains("facebook") -> openApp("com.facebook.katana")
+            command.contains("नमस्ते") || command.contains("हेलो") || command.contains("hello") -> speak("नमस्ते! बताइए, मैं आपकी क्या मदद करूँ?")
+            else -> {
+                val apps = packageManager.getInstalledApplications(PackageManager.GET_META_DATA)
+                val match = apps.firstOrNull { app ->
+                    val label = packageManager.getApplicationLabel(app).toString().lowercase(Locale("hi", "IN"))
+                    label.isNotBlank() && command.contains(label)
+                }
+                if (match != null && match.packageName != packageName) {
+                    speak("खोल रहा हूँ")
+                    packageManager.getLaunchIntentForPackage(match.packageName)?.let { launchIntent(it) }
+                }
+            }
+        }
+    }
+
+    private fun openApp(packageName: String) {
+        val intent = packageManager.getLaunchIntentForPackage(packageName)
+        if (intent == null) speak("यह ऐप फोन में इंस्टॉल नहीं है") else { speak("ऐप खोल रहा हूँ"); launchIntent(intent) }
+    }
+
+    private fun launchIntent(intent: Intent) {
+        try { intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(intent) } catch (_: Exception) { speak("यह ऐप नहीं खुल पाया") }
+    }
+
+    private fun speak(message: String) { tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "jarvis_reply") }
+
+    override fun onResume() {
+        super.onResume()
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED && speech != null) restartListening()
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacksAndMessages(null)
+        speech?.destroy(); tts?.stop(); tts?.shutdown()
+        super.onDestroy()
+    }
+}

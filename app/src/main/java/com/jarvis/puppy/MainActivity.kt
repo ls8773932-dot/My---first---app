@@ -1,6 +1,9 @@
 package com.jarvis.puppy
 
 import android.Manifest
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -24,6 +27,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
     private val handler = Handler(Looper.getMainLooper())
     private var permissionAsked = false
+    private var motionAnimator: ValueAnimator? = null
+    private var blinkAnimator: ValueAnimator? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -33,23 +38,56 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setImageResource(R.drawable.puppy)
             scaleType = ImageView.ScaleType.FIT_CENTER
             adjustViewBounds = true
-            contentDescription = "JARVIS puppy"
-            setPadding(28, 28, 28, 28)
+            contentDescription = "JARVIS animated puppy"
+            setPadding(18, 18, 18, 18)
+            cameraDistance = 12000f
         }
         val root = android.widget.FrameLayout(this).apply {
-            setBackgroundColor(Color.rgb(247, 247, 249))
-            addView(puppy, android.widget.FrameLayout.LayoutParams((resources.displayMetrics.widthPixels * 0.72f).toInt(), (resources.displayMetrics.heightPixels * 0.56f).toInt(), android.view.Gravity.CENTER))
+            setBackgroundColor(Color.rgb(10, 12, 18))
+            addView(puppy, android.widget.FrameLayout.LayoutParams((resources.displayMetrics.widthPixels * 0.84f).toInt(), (resources.displayMetrics.heightPixels * 0.66f).toInt(), android.view.Gravity.CENTER))
         }
         setContentView(root)
-        animatePuppy()
+        startPuppyMotion()
         tts = TextToSpeech(this, this)
         requestMic()
     }
 
-    private fun animatePuppy() {
-        puppy.animate().scaleX(1.035f).scaleY(1.035f).translationY(-7f).rotation(-0.8f).setDuration(1700).setInterpolator(AccelerateDecelerateInterpolator()).withEndAction {
-            puppy.animate().scaleX(1f).scaleY(1f).translationY(5f).rotation(0.8f).setDuration(1700).setInterpolator(AccelerateDecelerateInterpolator()).withEndAction { animatePuppy() }.start()
-        }.start()
+    // Soft breathing/bobbing motion with a slow, natural rhythm.
+    private fun startPuppyMotion() {
+        motionAnimator?.cancel()
+        motionAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 3600L
+            repeatCount = ValueAnimator.INFINITE
+            repeatMode = ValueAnimator.REVERSE
+            interpolator = AccelerateDecelerateInterpolator()
+            addUpdateListener { a ->
+                val t = a.animatedValue as Float
+                puppy.scaleX = 1f + 0.018f * t
+                puppy.scaleY = 1f + 0.024f * t
+                puppy.translationY = -5f * t
+                puppy.rotation = -0.35f + 0.7f * t
+            }
+            start()
+        }
+        scheduleSoftBlink()
+    }
+
+    // A brief soft blink cue; the image remains visible throughout.
+    private fun scheduleSoftBlink() {
+        handler.postDelayed({
+            if (isFinishing || !::puppy.isInitialized) return@postDelayed
+            blinkAnimator?.cancel()
+            blinkAnimator = ValueAnimator.ofFloat(1f, 0.90f, 1f).apply {
+                duration = 150L
+                interpolator = AccelerateDecelerateInterpolator()
+                addUpdateListener { puppy.alpha = it.animatedValue as Float }
+                addListener(object : AnimatorListenerAdapter() {
+                    override fun onAnimationEnd(animation: Animator) { puppy.alpha = 1f }
+                })
+                start()
+            }
+            scheduleSoftBlink()
+        }, 3600L)
     }
 
     override fun onInit(status: Int) {
@@ -144,6 +182,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
+        motionAnimator?.cancel()
+        blinkAnimator?.cancel()
         speech?.destroy(); tts?.stop(); tts?.shutdown()
         super.onDestroy()
     }

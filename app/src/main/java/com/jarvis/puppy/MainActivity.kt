@@ -8,6 +8,9 @@ import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.graphics.Canvas
+import android.graphics.Movie
+import android.os.SystemClock
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -18,11 +21,10 @@ import android.speech.tts.TextToSpeech
 import android.view.View
 import android.view.WindowManager
 import android.view.animation.AccelerateDecelerateInterpolator
-import android.widget.ImageView
 import java.util.Locale
 
 class MainActivity : Activity(), TextToSpeech.OnInitListener {
-    private lateinit var puppy: ImageView
+    private lateinit var puppy: PuppyGifView
     private lateinit var halo: View
     private var speech: SpeechRecognizer? = null
     private var tts: TextToSpeech? = null
@@ -35,12 +37,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         super.onCreate(savedInstanceState)
         window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        puppy = ImageView(this).apply {
-            setImageResource(R.drawable.puppy)
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            adjustViewBounds = true
-            contentDescription = "JARVIS animated puppy"
-            setPadding(18, 18, 18, 18)
+        puppy = PuppyGifView(this).apply {
+            contentDescription = "JARVIS animated puppy with moving tail, blinking eyes and natural motion"
             cameraDistance = 12000f
         }
         val root = android.widget.FrameLayout(this).apply {
@@ -210,5 +208,29 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         blinkAnimator?.cancel()
         speech?.destroy(); tts?.stop(); tts?.shutdown()
         super.onDestroy()
+    }
+}
+
+
+/** Draws the animated puppy GIF smoothly and continuously. */
+private class PuppyGifView(context: android.content.Context) : View(context) {
+    private val movie: Movie? = try {
+        context.assets.open("puppy.gif").use { Movie.decodeStream(it) }
+    } catch (_: Exception) { null }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val gif = movie ?: return
+        val duration = if (gif.duration() > 0) gif.duration() else 1000
+        gif.setTime((SystemClock.uptimeMillis() % duration).toInt())
+        val scale = minOf(width.toFloat() / gif.width(), height.toFloat() / gif.height())
+        val dx = (width - gif.width() * scale) / 2f
+        val dy = (height - gif.height() * scale) / 2f
+        val save = canvas.save()
+        canvas.translate(dx, dy)
+        canvas.scale(scale, scale)
+        gif.draw(canvas, 0f, 0f)
+        canvas.restoreToCount(save)
+        postInvalidateOnAnimation()
     }
 }

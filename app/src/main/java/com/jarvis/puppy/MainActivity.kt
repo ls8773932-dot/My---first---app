@@ -23,6 +23,7 @@ import java.util.Locale
 
 class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var puppy: ImageView
+    private lateinit var halo: View
     private var speech: SpeechRecognizer? = null
     private var tts: TextToSpeech? = null
     private val handler = Handler(Looper.getMainLooper())
@@ -43,9 +44,24 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             cameraDistance = 12000f
         }
         val root = android.widget.FrameLayout(this).apply {
-            setBackgroundColor(Color.rgb(10, 12, 18))
-            addView(puppy, android.widget.FrameLayout.LayoutParams((resources.displayMetrics.widthPixels * 0.84f).toInt(), (resources.displayMetrics.heightPixels * 0.66f).toInt(), android.view.Gravity.CENTER))
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(5, 8, 18), Color.rgb(13, 20, 34), Color.rgb(4, 7, 15))
+            )
         }
+        halo = View(this).apply {
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                gradientType = android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT
+                gradientRadius = resources.displayMetrics.widthPixels * 0.48f
+                setGradientCenter(0.5f, 0.5f)
+                colors = intArrayOf(0x553B82F6, 0x223B82F6, 0x003B82F6)
+            }
+            alpha = 0.62f
+        }
+        val haloSize = (resources.displayMetrics.widthPixels * 0.92f).toInt()
+        root.addView(halo, android.widget.FrameLayout.LayoutParams(haloSize, haloSize, android.view.Gravity.CENTER))
+        root.addView(puppy, android.widget.FrameLayout.LayoutParams((resources.displayMetrics.widthPixels * 0.84f).toInt(), (resources.displayMetrics.heightPixels * 0.66f).toInt(), android.view.Gravity.CENTER))
         setContentView(root)
         startPuppyMotion()
         tts = TextToSpeech(this, this)
@@ -55,6 +71,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     // Soft breathing/bobbing motion with a slow, natural rhythm.
     private fun startPuppyMotion() {
         motionAnimator?.cancel()
+        ValueAnimator.ofFloat(0.48f, 0.78f).apply {
+            duration = 4200L
+            repeatCount = ValueAnimator.INFINITE
+            repeatMode = ValueAnimator.REVERSE
+            interpolator = AccelerateDecelerateInterpolator()
+            addUpdateListener { halo.alpha = it.animatedValue as Float }
+            start()
+        }
         motionAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
             duration = 3600L
             repeatCount = ValueAnimator.INFINITE

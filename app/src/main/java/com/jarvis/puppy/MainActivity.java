@@ -165,7 +165,8 @@ public final class MainActivity extends Activity implements TextToSpeech.OnInitL
     private String findApp(String spoken){PackageManager pm=getPackageManager();for(ApplicationInfo app:pm.getInstalledApplications(PackageManager.GET_META_DATA)){
         if(app.packageName.equals(getPackageName()))continue;String label=pm.getApplicationLabel(app).toString().toLowerCase(new Locale("hi","IN"));
         if(label.length()>2&&(spoken.contains(label)||label.contains(spoken)))return app.packageName;}return null;}
-    private void openCamera(){try{startActivity(new Intent(this,CameraActivity.class));}catch(Exception e){say("कैमरा खोलने में समस्या आई");}}\n    private void openApp(String pkg,String label){Intent i=getPackageManager().getLaunchIntentForPackage(pkg);if(i==null)say(label+" फोन में इंस्टॉल नहीं है");else{say(label+" खोल रहा हूँ");open(i);}}
+    private void openCamera(){try{startActivity(new Intent(this,CameraActivity.class));}catch(Exception e){say("कैमरा खोलने में समस्या आई");}}
+    private void openApp(String pkg,String label){Intent i=getPackageManager().getLaunchIntentForPackage(pkg);if(i==null)say(label+" फोन में इंस्टॉल नहीं है");else{say(label+" खोल रहा हूँ");open(i);}}
     private void open(Intent i){if(i==null){say("यह ऐप उपलब्ध नहीं है");return;}try{i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);startActivity(i);}catch(Exception e){say("ऐप खोलने में समस्या आई");}}
     private void say(String s){if(voice!=null&&ttsReady)voice.speak(s,TextToSpeech.QUEUE_FLUSH,null,"jarvis-"+System.currentTimeMillis());}
     @Override protected void onResume(){super.onResume();if(speech!=null&&checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)queueRestart();}

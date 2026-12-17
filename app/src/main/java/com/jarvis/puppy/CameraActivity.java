@@ -1,7 +1,7 @@
 package com.jarvis.puppy;
 
 import android.Manifest;
-import android.app.Activity;
+import androidx.activity.ComponentActivity;
 import android.content.ContentValues;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
@@ -40,7 +40,7 @@ import java.util.Date;
 import java.util.Locale;
 import java.util.concurrent.Executor;
 
-public final class CameraActivity extends Activity {
+public final class CameraActivity extends ComponentActivity {
     private static final int REQUEST_PERMISSIONS = 72;
     private PreviewView previewView;
     private ImageCapture imageCapture;

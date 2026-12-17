@@ -91,8 +91,8 @@ public final class MainActivity extends Activity implements TextToSpeech.OnInitL
 
         LinearLayout row1=new LinearLayout(this);row1.setGravity(Gravity.CENTER);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);
         rp.topMargin=dp(12);page.addView(row1,rp);
-        addAction(row1,"📷 PHOTO",()->open(new Intent("android.media.action.IMAGE_CAPTURE")));
-        addAction(row1,"🎥 VIDEO",()->open(new Intent("android.media.action.VIDEO_CAPTURE")));
+        addAction(row1,"📷 PHOTO",()->openCamera());
+        addAction(row1,"🎥 CAMERA",()->openCamera());
         LinearLayout row2=new LinearLayout(this);row2.setGravity(Gravity.CENTER);LinearLayout.LayoutParams r2p=new LinearLayout.LayoutParams(-1,-2);
         r2p.topMargin=dp(8);page.addView(row2,r2p);
         addAction(row2,"▶ YOUTUBE",()->openApp("com.google.android.youtube","YouTube"));
@@ -154,8 +154,8 @@ public final class MainActivity extends Activity implements TextToSpeech.OnInitL
     private boolean has(String s,String...words){for(String w:words)if(s.contains(w))return true;return false;}
     private void command(String s){
         if(has(s,"नमस्ते","हेलो","hello","जार्विस")){say("जी, बताइए। मैं सुन रहा हूँ।");state.setText("आपकी मदद के लिए तैयार");return;}
-        if(has(s,"कैमरा","camera","फोटो","तस्वीर")){say("फोटो कैमरा खोल रहा हूँ");open(new Intent("android.media.action.IMAGE_CAPTURE"));return;}
-        if(has(s,"वीडियो","video","रिकॉर्ड")){say("वीडियो कैमरा खोल रहा हूँ");open(new Intent("android.media.action.VIDEO_CAPTURE"));return;}
+        if(has(s,"कैमरा","camera","फोटो","तस्वीर")){say("JARVIS कैमरा खोल रहा हूँ");openCamera();return;}
+        if(has(s,"वीडियो","video","रिकॉर्ड")){say("JARVIS वीडियो कैमरा खोल रहा हूँ");openCamera();return;}
         if(has(s,"इंस्टाग्राम","instagram")){openApp("com.instagram.android","Instagram");return;}
         if(has(s,"यूट्यूब","youtube")){openApp("com.google.android.youtube","YouTube");return;}
         if(has(s,"फेसबुक","facebook")){openApp("com.facebook.katana","Facebook");return;}
@@ -165,7 +165,7 @@ public final class MainActivity extends Activity implements TextToSpeech.OnInitL
     private String findApp(String spoken){PackageManager pm=getPackageManager();for(ApplicationInfo app:pm.getInstalledApplications(PackageManager.GET_META_DATA)){
         if(app.packageName.equals(getPackageName()))continue;String label=pm.getApplicationLabel(app).toString().toLowerCase(new Locale("hi","IN"));
         if(label.length()>2&&(spoken.contains(label)||label.contains(spoken)))return app.packageName;}return null;}
-    private void openApp(String pkg,String label){Intent i=getPackageManager().getLaunchIntentForPackage(pkg);if(i==null)say(label+" फोन में इंस्टॉल नहीं है");else{say(label+" खोल रहा हूँ");open(i);}}
+    private void openCamera(){try{startActivity(new Intent(this,CameraActivity.class));}catch(Exception e){say("कैमरा खोलने में समस्या आई");}}\n    private void openApp(String pkg,String label){Intent i=getPackageManager().getLaunchIntentForPackage(pkg);if(i==null)say(label+" फोन में इंस्टॉल नहीं है");else{say(label+" खोल रहा हूँ");open(i);}}
     private void open(Intent i){if(i==null){say("यह ऐप उपलब्ध नहीं है");return;}try{i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);startActivity(i);}catch(Exception e){say("ऐप खोलने में समस्या आई");}}
     private void say(String s){if(voice!=null&&ttsReady)voice.speak(s,TextToSpeech.QUEUE_FLUSH,null,"jarvis-"+System.currentTimeMillis());}
     @Override protected void onResume(){super.onResume();if(speech!=null&&checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)queueRestart();}

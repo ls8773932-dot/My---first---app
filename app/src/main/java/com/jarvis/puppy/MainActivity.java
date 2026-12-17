@@ -36,7 +36,7 @@ public final class MainActivity extends Activity implements TextToSpeech.OnInitL
     private TextToSpeech voice;
     private TextView state,transcript,micStatus;
     private View halo;
-    private boolean destroyed,ttsReady;
+    private boolean destroyed,ttsReady,resumed,muted;
     private int retryMs=1000;
 
     private int dp(float n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}
@@ -86,7 +86,7 @@ public final class MainActivity extends Activity implements TextToSpeech.OnInitL
         LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(-1,-2);tp.topMargin=dp(7);tp.bottomMargin=dp(12);page.addView(transcript,tp);
         LinearLayout mic=new LinearLayout(this);mic.setGravity(Gravity.CENTER);mic.setPadding(dp(12),dp(10),dp(12),dp(10));
         mic.setBackground(shape(0x332A79B8,0x664CA8ED,16));micStatus=text("◉   VOICE LISTENING   •   हिंदी",10,0xFFB9DFFF,true);
-        mic.addView(micStatus);page.addView(mic,new LinearLayout.LayoutParams(-1,-2));
+        mic.addView(micStatus);page.addView(mic,new LinearLayout.LayoutParams(-1,-2));\n        TextView micToggle=text("MICROPHONE ON / OFF",10,0xFF9BC9F2,true);micToggle.setPadding(dp(14),dp(10),dp(14),dp(10));micToggle.setBackground(shape(0xFF0B1728,0xFF315779,12));LinearLayout.LayoutParams mtp=new LinearLayout.LayoutParams(-1,-2);mtp.topMargin=dp(8);page.addView(micToggle,mtp);micToggle.setOnClickListener(v->{muted=!muted;if(muted){main.removeCallbacks(restart);if(speech!=null)speech.cancel();micStatus.setText("◉   MICROPHONE OFF");state.setText("माइक्रोफोन बंद है");micToggle.setText("MICROPHONE चालू करें");}else{micToggle.setText("MICROPHONE ON / OFF");beginListening();}});
 
         LinearLayout row1=new LinearLayout(this);row1.setGravity(Gravity.CENTER);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);
         rp.topMargin=dp(12);page.addView(row1,rp);
@@ -143,12 +143,12 @@ public final class MainActivity extends Activity implements TextToSpeech.OnInitL
         });listen();
     }
     private void listen(){
-        if(destroyed||isFinishing()||checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED)return;
+        if(destroyed||isFinishing()||!resumed||muted||checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED)return;
         Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE,"hi-IN");i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE,"hi-IN");i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS,3);
         try{speech.startListening(i);}catch(RuntimeException e){queueRestart();}
     }
-    private void queueRestart(){main.removeCallbacks(restart);if(destroyed)return;main.postDelayed(restart,retryMs);retryMs=Math.min(6000,retryMs*2);}
+    private void queueRestart(){main.removeCallbacks(restart);if(destroyed||!resumed||muted)return;main.postDelayed(restart,retryMs);retryMs=Math.min(6000,retryMs*2);}
     private final Runnable restart=()->{if(!destroyed)listen();};
     private boolean has(String s,String...words){for(String w:words)if(s.contains(w))return true;return false;}
     private void command(String s){

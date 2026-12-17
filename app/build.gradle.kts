@@ -20,11 +20,11 @@ android {
     kotlinOptions { jvmTarget = "17" }
 }
 
+val cameraXVersion = "1.4.2"
 dependencies {
-    def cameraXVersion = "1.4.2"
-    implementation "androidx.camera:camera-core:$cameraXVersion"
-    implementation "androidx.camera:camera-camera2:$cameraXVersion"
-    implementation "androidx.camera:camera-lifecycle:$cameraXVersion"
-    implementation "androidx.camera:camera-video:$cameraXVersion"
-    implementation "androidx.camera:camera-view:$cameraXVersion"
+    implementation("androidx.camera:camera-core:$cameraXVersion")
+    implementation("androidx.camera:camera-camera2:$cameraXVersion")
+    implementation("androidx.camera:camera-lifecycle:$cameraXVersion")
+    implementation("androidx.camera:camera-video:$cameraXVersion")
+    implementation("androidx.camera:camera-view:$cameraXVersion")
 }

@@ -169,8 +169,8 @@ public final class MainActivity extends Activity implements TextToSpeech.OnInitL
     private void openApp(String pkg,String label){Intent i=getPackageManager().getLaunchIntentForPackage(pkg);if(i==null)say(label+" फोन में इंस्टॉल नहीं है");else{say(label+" खोल रहा हूँ");open(i);}}
     private void open(Intent i){if(i==null){say("यह ऐप उपलब्ध नहीं है");return;}try{i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);startActivity(i);}catch(Exception e){say("ऐप खोलने में समस्या आई");}}
     private void say(String s){if(voice!=null&&ttsReady)voice.speak(s,TextToSpeech.QUEUE_FLUSH,null,"jarvis-"+System.currentTimeMillis());}
-    @Override protected void onResume(){super.onResume();if(speech!=null&&checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)queueRestart();}
-    @Override protected void onPause(){main.removeCallbacks(restart);if(speech!=null){try{speech.cancel();}catch(Exception ignored){}}super.onPause();}
+    @Override protected void onResume(){super.onResume();resumed=true;if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED){if(speech==null)beginListening();else queueRestart();}}
+    @Override protected void onPause(){resumed=false;main.removeCallbacks(restart);if(speech!=null){try{speech.cancel();}catch(Exception ignored){}}super.onPause();}
     @Override protected void onDestroy(){destroyed=true;main.removeCallbacksAndMessages(null);if(speech!=null){speech.destroy();speech=null;}
         if(voice!=null){voice.stop();voice.shutdown();voice=null;}super.onDestroy();}
 }

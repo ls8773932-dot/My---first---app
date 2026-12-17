@@ -22,6 +22,7 @@ android {
 
 val cameraXVersion = "1.4.2"
 dependencies {
+    implementation("androidx.activity:activity:1.9.3")
     implementation("androidx.camera:camera-core:$cameraXVersion")
     implementation("androidx.camera:camera-camera2:$cameraXVersion")
     implementation("androidx.camera:camera-lifecycle:$cameraXVersion")
